@@ -1,27 +1,44 @@
-// @param: switch | enabled | Run Widget Class Probe | true
+// @param: switch | enabled | Run Widget Selector Probe | true
 //
-// Transparent Widgets — Test 2
-// READ-ONLY: class lookups only. No view traversal or UI changes.
-// This replaces the unsafe alpha/traversal test.
+// Transparent Widgets — Test 3
+// READ-ONLY: resolves candidate Objective-C selectors.
+// This does NOT call selectors or modify SpringBoard UI.
+// Selector resolution alone does not prove a class implements a method.
 
 (() => {
-    log("=== TRANSPARENT WIDGETS TEST 2 ===");
-    log("Mode: read-only class lookup");
+    log("=== TRANSPARENT WIDGETS TEST 3 ===");
+    log("Mode: read-only selector resolution");
 
-    var names = [
+    var classNames = [
         "SBHWidgetWrapperBackgroundView",
         "SBHWidgetWrapperView",
-        "SBHWidgetContainerView",
-        "SBHWidgetContainerViewController",
-        "SBHWidgetViewController",
-        "SBHShadowedWidgetView",
-        "SBHPortaledShadowedWidgetView"
+        "SBHWidgetContainerView"
     ];
 
-    for (var i = 0; i < names.length; i++) {
-        var cls = r_class(names[i]);
-        log(names[i] + ": " + (cls ? cls : "NOT FOUND"));
+    var selectorNames = [
+        "backgroundColor",
+        "setBackgroundColor:",
+        "setAlpha:",
+        "setHidden:",
+        "setOpaque:",
+        "setEffect:",
+        "layoutSubviews",
+        "didMoveToWindow",
+        "drawRect:",
+        "initWithFrame:"
+    ];
+
+    log("--- TARGET CLASSES ---");
+    for (var i = 0; i < classNames.length; i++) {
+        var cls = r_class(classNames[i]);
+        log(classNames[i] + ": " + (cls ? "FOUND " + cls : "NOT FOUND"));
     }
 
-    log("=== TEST 2 COMPLETE — NO UI CHANGES ===");
+    log("--- CANDIDATE SELECTORS ---");
+    for (var j = 0; j < selectorNames.length; j++) {
+        var sel = r_sel(selectorNames[j]);
+        log(selectorNames[j] + ": " + (sel ? "RESOLVED " + sel : "NOT RESOLVED"));
+    }
+
+    log("=== TEST 3 COMPLETE — NO UI CHANGES ===");
 })();
