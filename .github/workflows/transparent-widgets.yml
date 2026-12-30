@@ -1,0 +1,114 @@
+name: Transparent Widgets Tests
+
+on:
+  push:
+    paths:
+      - "transparent-widgets.js"
+      - ".github/workflows/transparent-widgets.yml"
+  pull_request:
+    paths:
+      - "transparent-widgets.js"
+      - ".github/workflows/transparent-widgets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transparent-widgets-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Cyanide tweak (read-only)
+    runs-on: macos-26
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Show hosted Xcode environment
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Check JavaScript syntax
+        run: node --check transparent-widgets.js
+
+      - name: Run read-only Cyanide bridge mock test
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const vm = require("node:vm");
+          const assert = require("node:assert/strict");
+
+          const source = fs.readFileSync("transparent-widgets.js", "utf8");
+
+          // This test is intentionally limited to the documented, read-only
+          // class-probe behavior. It never connects to SpringBoard or a device.
+          const expectedClasses = [
+            "SBHWidgetWrapperBackgroundView",
+            "SBHWidgetWrapperView",
+            "SBHWidgetContainerView",
+            "SBHWidgetContainerViewController",
+            "SBHWidgetViewController",
+            "SBHShadowedWidgetView",
+            "SBHPortaledShadowedWidgetView"
+          ];
+
+          const calls = [];
+          const logs = [];
+          const context = {
+            log(message) {
+              logs.push(String(message));
+            },
+            r_class(name) {
+              calls.push(name);
+              return "mock-class:" + name;
+            }
+          };
+
+          vm.runInNewContext(source, context, {
+            filename: "transparent-widgets.js",
+            timeout: 1000
+          });
+
+          assert.deepEqual(calls, expectedClasses, "Unexpected Objective-C class lookups");
+          assert(logs.some(line => line.includes("TEST 2 COMPLETE")), "Missing completion log");
+          assert(logs.some(line => line.includes("READ-ONLY") || line.includes("read-only")), "Missing read-only indication");
+
+          // Block dangerous or mutating bridge calls in this diagnostic file.
+          const forbidden = [
+            /r_msg2\s*\(/,
+            /r_msg2_main\s*\(/,
+            /UIApplication/,
+            /\.windows\b/,
+            /\.subviews\b/,
+            /setAlpha:/,
+            /setHidden:/,
+            /setBackgroundColor:/
+          ];
+          for (const pattern of forbidden) {
+            assert(!pattern.test(source), "Unsafe API or UI mutation detected: " + pattern);
+          }
+
+          console.log("PASS: syntax valid");
+          console.log("PASS: all 7 expected class lookups executed");
+          console.log("PASS: completion log emitted");
+          console.log("PASS: no UI traversal or mutation APIs detected");
+          NODE
+
+      - name: Upload test script
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transparent-widgets-test-\${{ github.run_number }}
+          path: transparent-widgets.js
+          if-no-files-found: error
+          retention-days: 14
