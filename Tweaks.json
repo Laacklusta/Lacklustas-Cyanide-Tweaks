@@ -1,0 +1,13 @@
+{
+  "repoName": "Lacklusta Repo",
+  "author": "Lacklusta",
+  "tweaks": [
+    {
+      "id": "me.transparentwidgets",
+      "name": "Transparent Widgets",
+      "description": "Makes Widgets invisible.",
+      "version": "1.0.0",
+      "scriptURL": ""
+    }
+  ]
+}
