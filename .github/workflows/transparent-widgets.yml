@@ -50,27 +50,40 @@ jobs:
 
           const source = fs.readFileSync("transparent-widgets.js", "utf8");
 
-          // This test is intentionally limited to the documented, read-only
-          // class-probe behavior. It never connects to SpringBoard or a device.
+          // Mirrors only the APIs this diagnostic is allowed to call.
+          // This mock never connects to SpringBoard or a physical device.
           const expectedClasses = [
             "SBHWidgetWrapperBackgroundView",
             "SBHWidgetWrapperView",
-            "SBHWidgetContainerView",
-            "SBHWidgetContainerViewController",
-            "SBHWidgetViewController",
-            "SBHShadowedWidgetView",
-            "SBHPortaledShadowedWidgetView"
+            "SBHWidgetContainerView"
+          ];
+          const expectedSelectors = [
+            "backgroundColor",
+            "setBackgroundColor:",
+            "setAlpha:",
+            "setHidden:",
+            "setOpaque:",
+            "setEffect:",
+            "layoutSubviews",
+            "didMoveToWindow",
+            "drawRect:",
+            "initWithFrame:"
           ];
 
-          const calls = [];
+          const classCalls = [];
+          const selectorCalls = [];
           const logs = [];
           const context = {
             log(message) {
               logs.push(String(message));
             },
             r_class(name) {
-              calls.push(name);
+              classCalls.push(name);
               return "mock-class:" + name;
+            },
+            r_sel(name) {
+              selectorCalls.push(name);
+              return "mock-selector:" + name;
             }
           };
 
@@ -79,29 +92,27 @@ jobs:
             timeout: 1000
           });
 
-          assert.deepEqual(calls, expectedClasses, "Unexpected Objective-C class lookups");
-          assert(logs.some(line => line.includes("TEST 2 COMPLETE")), "Missing completion log");
-          assert(logs.some(line => line.includes("READ-ONLY") || line.includes("read-only")), "Missing read-only indication");
+          assert.deepEqual(classCalls, expectedClasses, "Unexpected Objective-C class lookups");
+          assert.deepEqual(selectorCalls, expectedSelectors, "Unexpected selector lookups");
+          assert(logs.some(line => line.includes("TEST 3 COMPLETE")), "Missing Test 3 completion log");
 
-          // Block dangerous or mutating bridge calls in this diagnostic file.
+          // Selector resolution is safe; invoking selectors or touching views is not.
           const forbidden = [
             /r_msg2\s*\(/,
             /r_msg2_main\s*\(/,
             /UIApplication/,
             /\.windows\b/,
-            /\.subviews\b/,
-            /setAlpha:/,
-            /setHidden:/,
-            /setBackgroundColor:/
+            /\.subviews\b/
           ];
           for (const pattern of forbidden) {
-            assert(!pattern.test(source), "Unsafe API or UI mutation detected: " + pattern);
+            assert(!pattern.test(source), "Unexpected live-object access detected: " + pattern);
           }
 
           console.log("PASS: syntax valid");
-          console.log("PASS: all 7 expected class lookups executed");
-          console.log("PASS: completion log emitted");
-          console.log("PASS: no UI traversal or mutation APIs detected");
+          console.log("PASS: 3 expected class lookups executed");
+          console.log("PASS: 10 expected selector lookups executed");
+          console.log("PASS: Test 3 completion log emitted");
+          console.log("PASS: no message sends or view traversal detected");
           NODE
 
       - name: Upload test script
