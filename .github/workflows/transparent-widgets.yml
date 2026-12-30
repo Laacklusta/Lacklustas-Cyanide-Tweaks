@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: transparent-widgets-\${{ github.ref }}
+  group: transparent-widgets-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -108,7 +108,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: transparent-widgets-test-\${{ github.run_number }}
+          name: transparent-widgets-test-${{ github.run_number }}
           path: transparent-widgets.js
           if-no-files-found: error
           retention-days: 14
