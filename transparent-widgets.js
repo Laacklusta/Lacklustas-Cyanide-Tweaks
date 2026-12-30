@@ -1,23 +1,13 @@
-// @param: slider | transparency | Transparency | 0.0 | 0.0-10.0
+	// @param: slider | transparency | Transparency | 0.0 | 0.0-10.0
 
 (() => {
-    log("Starting transparent widgets...");
-
-    var seenWidgets = {}
-    
-    var app = r_msg2(
-        r_class("UIApplication"),
-        "sharedApplication"
-    );
-
-    var win = r_msg2(app, "keyWindow");
+    log("Widget Transparency loaded");
 
     var cls = r_class("SBWidgetViewController");
 
-    if (!cls) {
-        log("no widgets found")
-        return
+    if (cls) {
+        log("Widget controller found");
+    } else {
+        log("Widget controller not found");
     }
-
-    log("found a widget!!)
 })();
