@@ -1,39 +1,27 @@
-// @param: switch | enabled | Hide Widget Background | true
+// @param: switch | enabled | Run Widget Class Probe | true
+//
+// Transparent Widgets — Test 2
+// READ-ONLY: class lookups only. No view traversal or UI changes.
+// This replaces the unsafe alpha/traversal test.
 
 (() => {
-    var enabled = true;
-    var cls = r_class("SBHWidgetWrapperBackgroundView");
+    log("=== TRANSPARENT WIDGETS TEST 2 ===");
+    log("Mode: read-only class lookup");
 
-    if (!cls) {
-        log("Widget background class not found");
-        return;
+    var names = [
+        "SBHWidgetWrapperBackgroundView",
+        "SBHWidgetWrapperView",
+        "SBHWidgetContainerView",
+        "SBHWidgetContainerViewController",
+        "SBHWidgetViewController",
+        "SBHShadowedWidgetView",
+        "SBHPortaledShadowedWidgetView"
+    ];
+
+    for (var i = 0; i < names.length; i++) {
+        var cls = r_class(names[i]);
+        log(names[i] + ": " + (cls ? cls : "NOT FOUND"));
     }
 
-    var app = r_msg2(r_class("UIApplication"), "sharedApplication");
-    var windows = r_msg2(app, "windows");
-    var count = r_msg2(windows, "count");
-    var hidden = 0;
-
-    function scan(view, depth) {
-        if (!view || depth > 40) return;
-
-        if (r_msg2(view, "isKindOfClass:", cls)) {
-            r_msg2_main(view, "setAlpha:", enabled ? 0.0 : 1.0);
-            hidden++;
-        }
-
-        var children = r_msg2(view, "subviews");
-        var n = r_msg2(children, "count");
-
-        for (var i = 0; i < n; i++) {
-            scan(r_msg2(children, "objectAtIndex:", i), depth + 1);
-        }
-    }
-
-    for (var i = 0; i < count; i++) {
-        var window = r_msg2(windows, "objectAtIndex:", i);
-        scan(window, 0);
-    }
-
-    log("Widget background views changed: " + hidden);
+    log("=== TEST 2 COMPLETE — NO UI CHANGES ===");
 })();
