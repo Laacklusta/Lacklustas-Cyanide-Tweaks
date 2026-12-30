@@ -1,4 +1,4 @@
-// @param: slider | transparency | Widget Transparency | 0.0 | 0.0-10.0
+// @param: slider | transparency | Transparency | 0.0 | 0.0-10.0
 
 (() => {
     log("Starting transparent widgets...");
